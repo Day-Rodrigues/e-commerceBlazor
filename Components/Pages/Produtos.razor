@@ -1,0 +1,408 @@
+@page "/produtos"
+@rendermode InteractiveServer
+
+<PageTitle>Cadastro de Produtos</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header Banner -->
+    <PageHeader Titulo="Catálogo de Produtos" 
+                Descricao="Gerencie os produtos da sua loja em tempo real."
+                Icone="bi-box-seam-fill"
+                Gradiente="linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)">
+        <Botoes>
+            <button class="btn btn-light shadow-sm fw-semibold text-primary rounded-pill px-4 hover-lift" @onclick="AbrirFormularioNovo">
+                <i class="bi bi-plus-lg me-2"></i>Novo Produto
+            </button>
+        </Botoes>
+    </PageHeader>
+
+    <!-- Search & Statistics Bar -->
+    <div class="row mb-4 g-3 align-items-center">
+        <div class="col-lg-6">
+            <div class="search-box position-relative">
+                <i class="bi bi-search position-absolute top-50 start-3 translate-middle-y text-muted fs-5 ms-1"></i>
+                <input class="form-control form-control-lg ps-5 rounded-pill shadow-sm border-0" 
+                       placeholder="Buscar por nome ou categoria..." 
+                       @bind="buscaTermo" 
+                       @bind:event="oninput" />
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="row g-2">
+                <div class="col-6">
+                    <MetricCard Titulo="Total" Valor="@produtos.Count.ToString()" Icone="bi-box-seam" CorBorda="#6366f1" />
+                </div>
+                <div class="col-6">
+                    <MetricCard Titulo="Estoque Total" Valor="@produtos.Sum(p => p.Estoque).ToString()" Icone="bi-boxes" CorBorda="#10b981" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products Table Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light-header">
+                    <tr>
+                        <th class="ps-4">Código</th>
+                        <th>Produto</th>
+                        <th>Categoria</th>
+                        <th class="text-end">Preço</th>
+                        <th class="text-center">Estoque</th>
+                        <th class="text-end pe-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (ProdutosFiltrados.Any())
+                    {
+                        @foreach (var produto in ProdutosFiltrados)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted fw-bold">#@produto.Id.ToString("D4")</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="product-icon me-3 bg-light-primary text-primary rounded-3 d-flex align-items-center justify-content-center">
+                                            <i class="bi bi-box"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-semibold">@produto.Nome</h6>
+                                            <small class="text-muted text-truncate d-inline-block" style="max-width: 250px;">
+                                                @(string.IsNullOrEmpty(produto.Descricao) ? "Sem descrição" : produto.Descricao)
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge category-badge">@produto.Categoria</span>
+                                </td>
+                                <td class="text-end fw-bold text-dark">
+                                    @produto.Preco.ToString("C2")
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @(produto.Estoque <= 5 ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success") rounded-pill px-3 py-2 fw-semibold">
+                                        @produto.Estoque un
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button class="btn btn-icon btn-outline-primary rounded-circle" 
+                                                title="Editar" 
+                                                @onclick="() => AbrirFormularioEdicao(produto)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <button class="btn btn-icon btn-outline-danger rounded-circle" 
+                                                title="Excluir" 
+                                                @onclick="() => ExcluirProduto(produto.Id)">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="empty-state text-center">
+                                    <i class="bi bi-search-heart display-1 text-muted opacity-50 mb-3 d-block"></i>
+                                    <h5 class="fw-semibold text-muted">Nenhum produto encontrado</h5>
+                                    <p class="text-muted mb-0">Tente buscar por termos diferentes ou adicione um novo produto.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Glassmorphic Modal for Add/Edit Form -->
+<!-- Custom Glassmorphic Modal for Add/Edit Form -->
+<CustomModal Exibir="exibindoFormulario" 
+             Titulo="@(produtoEdicao.Id == 0 ? "Novo Produto" : "Editar Produto")" 
+             Icone="@(produtoEdicao.Id == 0 ? "bi-plus-circle" : "bi-pencil-square")" 
+             OnFechar="FecharFormulario">
+    <ChildContent>
+        <EditForm Model="@produtoEdicao" OnValidSubmit="SalvarProduto">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Nome do Produto</label>
+                <InputText class="form-control" @bind-Value="produtoEdicao.Nome" placeholder="Ex: Notebook Pro 15'" />
+                <ValidationMessage For="@(() => produtoEdicao.Nome)" class="text-danger small mt-1" />
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Categoria</label>
+                    <InputSelect class="form-select" @bind-Value="produtoEdicao.Categoria">
+                        <option value="">Selecione...</option>
+                        <option value="Eletrônicos">Eletrônicos</option>
+                        <option value="Periféricos">Periféricos</option>
+                        <option value="Monitores">Monitores</option>
+                        <option value="Acessórios">Acessórios</option>
+                        <option value="Outros">Outros</option>
+                    </InputSelect>
+                    <ValidationMessage For="@(() => produtoEdicao.Categoria)" class="text-danger small mt-1" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Estoque Inicial</label>
+                    <InputNumber class="form-control" @bind-Value="produtoEdicao.Estoque" />
+                    <ValidationMessage For="@(() => produtoEdicao.Estoque)" class="text-danger small mt-1" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Preço (R$)</label>
+                <InputNumber class="form-control" @bind-Value="produtoEdicao.Preco" step="0.01" />
+                <ValidationMessage For="@(() => produtoEdicao.Preco)" class="text-danger small mt-1" />
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Descrição (Opcional)</label>
+                <InputTextArea class="form-control" @bind-Value="produtoEdicao.Descricao" rows="3" placeholder="Descreva brevemente o produto..." />
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="button" class="btn btn-light rounded-pill px-4" @onclick="FecharFormulario">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    Salvar Produto
+                </button>
+            </div>
+        </EditForm>
+    </ChildContent>
+</CustomModal>
+
+<style>
+    /* Estilos Customizados e Cores Premium */
+    .welcome-banner {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+    
+    .hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.25) !important;
+    }
+
+    .search-box input {
+        background-color: #ffffff;
+        transition: all 0.3s ease;
+    }
+
+    .search-box input:focus {
+        background-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+    }
+
+    .table-light-header th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        border-bottom: 2px solid #e2e8f0;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .product-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 1.25rem;
+    }
+
+    .bg-light-primary {
+        background-color: #eeebff;
+    }
+
+    .category-badge {
+        background-color: #f1f5f9;
+        color: #475569;
+        font-weight: 500;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+    }
+
+    .btn-icon {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+        transform: scale(1.05);
+    }
+
+    /* Modal Overlay com Efeito Blur (Glassmorphism) */
+    .custom-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(6px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        animation: fadeIn 0.2s ease-out;
+    }
+
+    .custom-modal-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        width: 90%;
+        max-width: 550px;
+        padding: 2.25rem;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @@keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+</style>
+
+@code {
+    private string buscaTermo = string.Empty;
+    private bool exibindoFormulario = false;
+    private ProdutoFormModel produtoEdicao = new();
+
+    private List<Produto> produtos = new()
+    {
+        new Produto { Id = 1, Nome = "Notebook Pro M3", Categoria = "Eletrônicos", Preco = 8999.00m, Estoque = 8, Descricao = "Notebook com chip M3 de alto desempenho para programadores e designers." },
+        new Produto { Id = 2, Nome = "Teclado Mecânico RGB", Categoria = "Periféricos", Preco = 450.00m, Estoque = 34, Descricao = "Teclado mecânico compacto com switches marrons silenciosos." },
+        new Produto { Id = 3, Nome = "Monitor UltraWide 34\"", Categoria = "Monitores", Preco = 2499.00m, Estoque = 3, Descricao = "Monitor curvo com taxa de atualização de 144Hz para produtividade." },
+        new Produto { Id = 4, Nome = "Mouse Ergonômico Sem Fio", Categoria = "Periféricos", Preco = 299.90m, Estoque = 15, Descricao = "Mouse vertical ergonômico projetado para reduzir a tensão no punho." },
+        new Produto { Id = 5, Nome = "Fone de Ouvido Noise Cancelling", Categoria = "Acessórios", Preco = 1200.00m, Estoque = 12, Descricao = "Headphone bluetooth com cancelamento ativo de ruído." }
+    };
+
+    private IEnumerable<Produto> ProdutosFiltrados =>
+        string.IsNullOrWhiteSpace(buscaTermo)
+            ? produtos
+            : produtos.Where(p => p.Nome.Contains(buscaTermo, StringComparison.OrdinalIgnoreCase) ||
+                                  p.Categoria.Contains(buscaTermo, StringComparison.OrdinalIgnoreCase));
+
+    private void AbrirFormularioNovo()
+    {
+        produtoEdicao = new ProdutoFormModel();
+        exibindoFormulario = true;
+    }
+
+    private void AbrirFormularioEdicao(Produto produto)
+    {
+        produtoEdicao = new ProdutoFormModel
+        {
+            Id = produto.Id,
+            Nome = produto.Nome,
+            Categoria = produto.Categoria,
+            Preco = produto.Preco,
+            Estoque = produto.Estoque,
+            Descricao = produto.Descricao
+        };
+        exibindoFormulario = true;
+    }
+
+    private void FecharFormulario()
+    {
+        exibindoFormulario = false;
+    }
+
+    private void SalvarProduto()
+    {
+        if (produtoEdicao.Id == 0)
+        {
+            // Adicionar novo produto
+            var proximoId = produtos.Any() ? produtos.Max(p => p.Id) + 1 : 1;
+            produtos.Add(new Produto
+            {
+                Id = proximoId,
+                Nome = produtoEdicao.Nome,
+                Categoria = produtoEdicao.Categoria,
+                Preco = produtoEdicao.Preco,
+                Estoque = produtoEdicao.Estoque,
+                Descricao = produtoEdicao.Descricao
+            });
+        }
+        else
+        {
+            // Editar produto existente
+            var produtoOriginal = produtos.FirstOrDefault(p => p.Id == produtoEdicao.Id);
+            if (produtoOriginal != null)
+            {
+                produtoOriginal.Nome = produtoEdicao.Nome;
+                produtoOriginal.Categoria = produtoEdicao.Categoria;
+                produtoOriginal.Preco = produtoEdicao.Preco;
+                produtoOriginal.Estoque = produtoEdicao.Estoque;
+                produtoOriginal.Descricao = produtoEdicao.Descricao;
+            }
+        }
+
+        FecharFormulario();
+    }
+
+    private void ExcluirProduto(int id)
+    {
+        var produto = produtos.FirstOrDefault(p => p.Id == id);
+        if (produto != null)
+        {
+            produtos.Remove(produto);
+        }
+    }
+
+    // Classes de Dados Auxiliares
+    public class Produto
+    {
+        public int Id { get; set; }
+        public string Nome { get; set; } = string.Empty;
+        public string Categoria { get; set; } = string.Empty;
+        public decimal Preco { get; set; }
+        public int Estoque { get; set; }
+        public string Descricao { get; set; } = string.Empty;
+    }
+
+    public class ProdutoFormModel
+    {
+        public int Id { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "O nome do produto é obrigatório.")]
+        [System.ComponentModel.DataAnnotations.StringLength(100, ErrorMessage = "O nome deve ter no máximo 100 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "A categoria é obrigatória.")]
+        public string Categoria { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "O preço é obrigatório.")]
+        [System.ComponentModel.DataAnnotations.Range(0.01, 1000000, ErrorMessage = "O preço deve ser maior que zero.")]
+        public decimal Preco { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "O estoque é obrigatório.")]
+        [System.ComponentModel.DataAnnotations.Range(0, 10000, ErrorMessage = "O estoque deve ser um valor positivo.")]
+        public int Estoque { get; set; }
+
+        public string Descricao { get; set; } = string.Empty;
+    }
+}

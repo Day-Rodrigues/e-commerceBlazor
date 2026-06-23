@@ -1,0 +1,72 @@
+﻿<div class="sidebar-brand d-flex align-items-center gap-2 p-4">
+    <div class="brand-logo d-flex align-items-center justify-content-center">
+        <i class="bi bi-cpu text-white"></i>
+    </div>
+    <span class="brand-text fw-bold text-white">TesteBlazor</span>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column px-3 mt-2">
+        <div class="nav-section-title text-uppercase px-3 mb-2">Principal</div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <i class="bi bi-house-door me-3"></i>
+                <span>Home</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="login">
+                <i class="bi bi-box-arrow-in-right me-3"></i>
+                <span>Login</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="produtos">
+                <i class="bi bi-box-seam me-3"></i>
+                <span>Produtos</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="logistica">
+                <i class="bi bi-truck me-3"></i>
+                <span>Logística</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-section-title text-uppercase px-3 mt-4 mb-2">Exemplos</div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="aplicacao">
+                <i class="bi bi-window-stack me-3"></i>
+                <span>Aplicação</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="galeria">
+                <i class="bi bi-images me-3"></i>
+                <span>Galeria</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="counter">
+                <i class="bi bi-calculator me-3"></i>
+                <span>Contador</span>
+            </NavLink>
+        </div>
+
+        <div class="nav-item">
+            <NavLink class="nav-link" href="weather">
+                <i class="bi bi-cloud-sun me-3"></i>
+                <span>Previsão</span>
+            </NavLink>
+        </div>
+    </nav>
+</div>

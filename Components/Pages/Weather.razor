@@ -1,0 +1,560 @@
+@page "/weather"
+@rendermode InteractiveServer
+@using System.Text.Json.Serialization
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Previsão do Tempo</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <h1 class="display-6 fw-bold mb-1 text-dark">
+                <i class="bi bi-cloud-sun me-2 text-primary"></i>Previsão do Tempo
+            </h1>
+            <p class="text-muted mb-0">Dados em tempo real baseados na sua localização geográfica.</p>
+        </div>
+        
+        @if (!carregando && clima != null)
+        {
+            <button class="btn btn-primary rounded-pill px-4 hover-lift" @onclick="ObterLocalizacaoEClima">
+                <i class="bi bi-arrow-clockwise me-2"></i>Atualizar Clima
+            </button>
+        }
+    </div>
+
+    @if (carregando)
+    {
+        <!-- Loading State -->
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+            <div class="py-5">
+                <div class="spinner-border text-primary mb-4" role="status" style="width: 3.5rem; height: 3.5rem;">
+                    <span class="visually-hidden">Carregando...</span>
+                </div>
+                <h4 class="fw-semibold text-dark mb-2">@mensagemStatus</h4>
+                <p class="text-muted mb-0">Por favor, permita o acesso à geolocalização se solicitado pelo navegador.</p>
+            </div>
+        </div>
+    }
+    else if (erroGeolocalizacao)
+    {
+        <!-- Fallback/Error State -->
+        <div class="card border-0 shadow-sm rounded-4 p-5">
+            <div class="row align-items-center">
+                <div class="col-lg-6 mb-4 mb-lg-0 text-center">
+                    <i class="bi bi-geo-alt-fill text-danger display-1 mb-3 d-block"></i>
+                    <h3 class="fw-bold text-dark">Acesso à Localização Negado</h3>
+                    <p class="text-muted px-md-5">
+                        Não conseguimos acessar sua localização automaticamente. Você pode digitar as coordenadas manualmente abaixo ou usar uma de nossas cidades padrão.
+                    </p>
+                </div>
+                <div class="col-lg-6 border-start-lg ps-lg-5">
+                    <h5 class="fw-bold mb-3">Escolher Cidade Padrão</h5>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <button class="btn btn-outline-primary rounded-pill btn-sm px-3" @onclick='() => UsarCidadePadrao(-23.5505, -46.6333, "São Paulo, SP")'>São Paulo, SP</button>
+                        <button class="btn btn-outline-primary rounded-pill btn-sm px-3" @onclick='() => UsarCidadePadrao(-22.9068, -43.1729, "Rio de Janeiro, RJ")'>Rio de Janeiro, RJ</button>
+                        <button class="btn btn-outline-primary rounded-pill btn-sm px-3" @onclick='() => UsarCidadePadrao(-15.7801, -47.9292, "Brasília, DF")'>Brasília, DF</button>
+                        <button class="btn btn-outline-primary rounded-pill btn-sm px-3" @onclick='() => UsarCidadePadrao(-30.0346, -51.2177, "Porto Alegre, RS")'>Porto Alegre, RS</button>
+                    </div>
+
+                    <h5 class="fw-bold mb-3">Inserir Coordenadas Manualmente</h5>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label text-sm fw-bold">Latitude</label>
+                            <input type="number" step="0.0001" class="form-control" @bind="inputLat" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label text-sm fw-bold">Longitude</label>
+                            <input type="number" step="0.0001" class="form-control" @bind="inputLon" />
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary rounded-pill w-100 mt-2" @onclick="UsarCoordenadasManuais">
+                                <i class="bi bi-search me-2"></i>Consultar Clima
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (clima != null)
+    {
+        <!-- Clima Info Dashboard -->
+        <div class="row g-4">
+            <!-- Current Weather Card -->
+            <div class="col-lg-4">
+                <div class="card weather-card text-white border-0 shadow-lg rounded-4 overflow-hidden h-100 p-4 d-flex flex-column justify-content-between position-relative z-1" 
+                     style="background: @infoClimaAtual.Gradiente;">
+                    
+                    <div class="position-relative z-2">
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <div>
+                                <span class="badge bg-white-translucent text-white mb-2 px-3 py-2 rounded-pill fw-medium">
+                                    <i class="bi bi-geo-alt-fill me-1"></i>@cidadeNome
+                                </span>
+                                <h5 class="fw-bold mb-0 opacity-90">Previsão Atual</h5>
+                            </div>
+                            <i class="bi @infoClimaAtual.Icone weather-large-icon"></i>
+                        </div>
+
+                        <div class="my-4">
+                            <div class="d-flex align-items-start">
+                                <span class="display-1 fw-bold tracking-tighter">@Math.Round(clima.Current?.Temperature2m ?? 0)</span>
+                                <span class="fs-1 mt-2 fw-semibold">°C</span>
+                            </div>
+                            <h4 class="fw-semibold mt-1">@infoClimaAtual.Descricao</h4>
+                        </div>
+                    </div>
+
+                    <!-- Small details overlay -->
+                    <div class="position-relative z-2 bg-white-translucent p-3 rounded-3 mt-4">
+                        <div class="row g-2 text-sm text-center">
+                            <div class="col-4 border-end border-white-30">
+                                <span class="d-block opacity-75 text-xs">Sensação</span>
+                                <span class="fw-bold">@Math.Round(clima.Current?.ApparentTemperature ?? 0)°C</span>
+                            </div>
+                            <div class="col-4 border-end border-white-30">
+                                <span class="d-block opacity-75 text-xs">Umidade</span>
+                                <span class="fw-bold">@(clima.Current?.RelativeHumidity2m ?? 0)%</span>
+                            </div>
+                            <div class="col-4">
+                                <span class="d-block opacity-75 text-xs">Vento</span>
+                                <span class="fw-bold">@Math.Round(clima.Current?.WindSpeed10m ?? 0) km/h</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Background abstract blobs -->
+                    <div class="weather-blob"></div>
+                </div>
+            </div>
+
+            <!-- Weather forecast Table & Charts -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0 text-dark">Previsão para os Próximos 7 Dias</h5>
+                        <span class="text-sm text-muted">Métricas da API Open-Meteo</span>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light-header">
+                                <tr>
+                                    <th class="ps-4">Dia</th>
+                                    <th>Condição</th>
+                                    <th class="text-center">Temp. Mín</th>
+                                    <th class="text-center">Temp. Máx</th>
+                                    <th class="text-center">Índice UV</th>
+                                    <th class="text-end pe-4">Precipitação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (clima.Daily != null)
+                                {
+                                    @for (int i = 0; i < clima.Daily.Time.Count; i++)
+                                    {
+                                        var index = i;
+                                        var dataStr = clima.Daily.Time[index];
+                                        var data = DateTime.Parse(dataStr);
+                                        var codClima = clima.Daily.WeatherCode[index];
+                                        var info = ObterInfoClima(codClima);
+                                        var min = clima.Daily.Temperature2mMin[index];
+                                        var max = clima.Daily.Temperature2mMax[index];
+                                        var uv = clima.Daily.UvIndexMax[index];
+
+                                        <tr>
+                                            <td class="ps-4">
+                                                <span class="fw-bold d-block">
+                                                    @(index == 0 ? "Hoje" : data.ToString("dd/MM"))
+                                                </span>
+                                                <small class="text-muted text-capitalize">@data.ToString("dddd")</small>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <i class="bi @info.Icone fs-5" style="color: @(codClima == 0 ? "#f59e0b" : "#4f46e5")"></i>
+                                                    <span class="text-sm fw-medium">@info.Descricao</span>
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="text-muted">@Math.Round(min)°</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="fw-bold text-dark">@Math.Round(max)°</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge @ObterBadgeUV(uv) rounded-pill px-2.5 py-1 text-xs">
+                                                    @uv.ToString("F1")
+                                                </span>
+                                            </td>
+                                            <td class="text-end pe-4">
+                                                <span class="text-primary text-sm fw-medium">
+                                                    <i class="bi bi-droplet-fill me-1 text-xs"></i>
+                                                    @(clima.Daily.PrecipitationProbabilityMax.Count > index ? clima.Daily.PrecipitationProbabilityMax[index] : 0)%
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    /* Card do Tempo Customizado */
+    .weather-card {
+        min-height: 380px;
+        transition: transform 0.3s ease;
+    }
+
+    .weather-card:hover {
+        transform: translateY(-4px);
+    }
+
+    .bg-white-translucent {
+        background-color: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .border-white-30 {
+        border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+
+    .weather-large-icon {
+        font-size: 4rem;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+        animation: floatIcon 4s infinite alternate;
+    }
+
+    @@keyframes floatIcon {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(-8px); }
+    }
+
+    .weather-blob {
+        position: absolute;
+        width: 150px;
+        height: 150px;
+        background-color: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        filter: blur(30px);
+        bottom: -40px;
+        left: -40px;
+        z-index: 1;
+    }
+
+    /* Tabela */
+    .table-light-header th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        border-bottom: 2px solid #e2e8f0;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .table tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+    .border-start-lg {
+        border-left: none;
+    }
+
+    @@media (min-width: 992px) {
+        .border-start-lg {
+            border-left: 1px solid #e2e8f0;
+        }
+    }
+
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+</style>
+
+@code {
+    private bool carregando = true;
+    private bool erroGeolocalizacao = false;
+    private string mensagemStatus = "Inicializando...";
+    
+    private double latitude;
+    private double longitude;
+    private string cidadeNome = "Localização Atual";
+    
+    private OpenMeteoResponse? clima;
+    private (string Descricao, string Icone, string Gradiente) infoClimaAtual;
+
+    // Campos para entrada manual
+    private double inputLat = -23.5505;
+    private double inputLon = -46.6333;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ObterLocalizacaoEClima();
+        }
+    }
+
+    private async Task ObterLocalizacaoEClima()
+    {
+        carregando = true;
+        erroGeolocalizacao = false;
+        mensagemStatus = "Solicitando permissão de geolocalização...";
+        StateHasChanged();
+
+        try
+        {
+            var localizacao = await JS.InvokeAsync<GeolocationResult>("getGeolocation");
+            latitude = localizacao.Latitude;
+            longitude = localizacao.Longitude;
+            
+            // Atualizar valores do input manual por garantia
+            inputLat = latitude;
+            inputLon = longitude;
+
+            mensagemStatus = "Obtendo dados do clima...";
+            StateHasChanged();
+
+            await CarregarDadosDeClima();
+            await ObterCidadeReversa();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao obter localização: {ex.Message}");
+            erroGeolocalizacao = true;
+        }
+        finally
+        {
+            carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CarregarDadosDeClima()
+    {
+        var url = $"https://api.open-meteo.com/v1/forecast?latitude={latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}&longitude={longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max&timezone=auto";
+        clima = await Http.GetFromJsonAsync<OpenMeteoResponse>(url);
+        
+        if (clima?.Current != null)
+        {
+            infoClimaAtual = ObterInfoClima(clima.Current.WeatherCode);
+        }
+    }
+
+    private async Task ObterCidadeReversa()
+    {
+        try
+        {
+            // Usar API pública Nominatim para obter cidade reversa.
+            // Precisamos adicionar um User-Agent para seguir a política de uso do OSM Nominatim.
+            // Para evitar problemas no HttpClient do Blazor (que roda no sandbox WebAssembly/Server), 
+            // fazemos uma chamada web simples.
+            var url = $"https://nominatim.openstreetmap.org/reverse?lat={latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}&lon={longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}&format=json";
+            
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("User-Agent", "TesteBlazorApp/1.0 (contact: netbil@exemplo.com)");
+            
+            var response = await Http.SendAsync(request);
+            if (response.IsSuccessStatusCode)
+            {
+                var dadosNominatim = await response.Content.ReadFromJsonAsync<NominatimResponse>();
+                if (dadosNominatim?.Address != null)
+                {
+                    var address = dadosNominatim.Address;
+                    if (!string.IsNullOrEmpty(address.City))
+                        cidadeNome = $"{address.City}, {address.State}";
+                    else if (!string.IsNullOrEmpty(address.Town))
+                        cidadeNome = $"{address.Town}, {address.State}";
+                    else if (!string.IsNullOrEmpty(address.Suburb))
+                        cidadeNome = $"{address.Suburb}, {address.State}";
+                    else
+                        cidadeNome = $"{address.State}, {address.Country}";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao consultar Nominatim (Geocoding Reverso): {ex.Message}");
+            // Fallback silencioso para exibir coordenadas em vez do nome da cidade
+            cidadeNome = $"Lat: {latitude:F2}, Lon: {longitude:F2}";
+        }
+    }
+
+    private async Task UsarCidadePadrao(double lat, double lon, string nome)
+    {
+        carregando = true;
+        erroGeolocalizacao = false;
+        latitude = lat;
+        longitude = lon;
+        cidadeNome = nome;
+        
+        try
+        {
+            await CarregarDadosDeClima();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao carregar clima para cidade padrão: {ex.Message}");
+        }
+        finally
+        {
+            carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task UsarCoordenadasManuais()
+    {
+        carregando = true;
+        erroGeolocalizacao = false;
+        latitude = inputLat;
+        longitude = inputLon;
+        cidadeNome = $"Coordenadas ({latitude:F2}, {longitude:F2})";
+
+        try
+        {
+            await CarregarDadosDeClima();
+            await ObterCidadeReversa();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao carregar clima manual: {ex.Message}");
+        }
+        finally
+        {
+            carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private (string Descricao, string Icone, string Gradiente) ObterInfoClima(int codigo)
+    {
+        return codigo switch
+        {
+            0 => ("Céu Limpo", "bi-sun-fill", "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)"),
+            1 or 2 or 3 => ("Parcialmente Nublado", "bi-cloud-sun-fill", "linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)"),
+            45 or 48 => ("Nevoeiro", "bi-cloud-fog2-fill", "linear-gradient(135deg, #94a3b8 0%, #64748b 100%)"),
+            51 or 53 or 55 => ("Chuvisco", "bi-cloud-drizzle-fill", "linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)"),
+            61 or 63 or 65 => ("Chuva", "bi-cloud-rain-heavy-fill", "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)"),
+            71 or 73 or 75 => ("Neve", "bi-cloud-snow-fill", "linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)"),
+            80 or 81 or 82 => ("Pancadas de Chuva", "bi-cloud-rain-fill", "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)"),
+            95 or 96 or 99 => ("Tempestade", "bi-cloud-lightning-rain-fill", "linear-gradient(135deg, #475569 0%, #1e293b 100%)"),
+            _ => ("Indeterminado", "bi-question-circle-fill", "linear-gradient(135deg, #64748b 0%, #475569 100%)")
+        };
+    }
+
+    private string ObterBadgeUV(double uv)
+    {
+        if (uv <= 2) return "bg-success text-white"; // Baixo
+        if (uv <= 5) return "bg-warning text-dark";  // Moderado
+        if (uv <= 7) return "bg-danger text-white";  // Alto
+        return "bg-dark text-white";                // Muito alto/Extremo
+    }
+
+    public class GeolocationResult
+    {
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+    }
+
+    // Classes para Desserialização JSON da Open-Meteo
+    public class OpenMeteoResponse
+    {
+        [JsonPropertyName("latitude")]
+        public double Latitude { get; set; }
+        
+        [JsonPropertyName("longitude")]
+        public double Longitude { get; set; }
+        
+        [JsonPropertyName("timezone")]
+        public string Timezone { get; set; } = string.Empty;
+        
+        [JsonPropertyName("current")]
+        public CurrentData? Current { get; set; }
+        
+        [JsonPropertyName("daily")]
+        public DailyData? Daily { get; set; }
+    }
+
+    public class CurrentData
+    {
+        [JsonPropertyName("time")]
+        public string Time { get; set; } = string.Empty;
+        
+        [JsonPropertyName("temperature_2m")]
+        public double Temperature2m { get; set; }
+        
+        [JsonPropertyName("relative_humidity_2m")]
+        public int RelativeHumidity2m { get; set; }
+        
+        [JsonPropertyName("apparent_temperature")]
+        public double ApparentTemperature { get; set; }
+        
+        [JsonPropertyName("precipitation")]
+        public double Precipitation { get; set; }
+        
+        [JsonPropertyName("weather_code")]
+        public int WeatherCode { get; set; }
+        
+        [JsonPropertyName("wind_speed_10m")]
+        public double WindSpeed10m { get; set; }
+    }
+
+    public class DailyData
+    {
+        [JsonPropertyName("time")]
+        public List<string> Time { get; set; } = new();
+        
+        [JsonPropertyName("weather_code")]
+        public List<int> WeatherCode { get; set; } = new();
+        
+        [JsonPropertyName("temperature_2m_max")]
+        public List<double> Temperature2mMax { get; set; } = new();
+        
+        [JsonPropertyName("temperature_2m_min")]
+        public List<double> Temperature2mMin { get; set; } = new();
+        
+        [JsonPropertyName("uv_index_max")]
+        public List<double> UvIndexMax { get; set; } = new();
+
+        [JsonPropertyName("precipitation_probability_max")]
+        public List<int> PrecipitationProbabilityMax { get; set; } = new();
+    }
+
+    // Classes para Desserialização JSON do Nominatim
+    public class NominatimResponse
+    {
+        [JsonPropertyName("display_name")]
+        public string DisplayName { get; set; } = string.Empty;
+        
+        [JsonPropertyName("address")]
+        public NominatimAddress? Address { get; set; }
+    }
+
+    public class NominatimAddress
+    {
+        [JsonPropertyName("city")]
+        public string City { get; set; } = string.Empty;
+        
+        [JsonPropertyName("town")]
+        public string Town { get; set; } = string.Empty;
+        
+        [JsonPropertyName("suburb")]
+        public string Suburb { get; set; } = string.Empty;
+        
+        [JsonPropertyName("state")]
+        public string State { get; set; } = string.Empty;
+        
+        [JsonPropertyName("country")]
+        public string Country { get; set; } = string.Empty;
+    }
+}

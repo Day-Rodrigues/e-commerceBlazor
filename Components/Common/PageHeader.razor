@@ -1,0 +1,63 @@
+<div class="welcome-banner mb-4 p-4 rounded-4 shadow-sm text-white position-relative overflow-hidden" 
+     style="background: @(string.IsNullOrEmpty(Gradiente) ? "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)" : Gradiente)">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 position-relative z-2">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">
+                @if (!string.IsNullOrEmpty(Icone))
+                {
+                    <i class="bi @Icone me-2"></i>
+                }
+                @Titulo
+            </h1>
+            <p class="mb-0 opacity-75">@Descricao</p>
+        </div>
+        @if (Botoes != null)
+        {
+            <div class="d-flex gap-2">
+                @Botoes
+            </div>
+        }
+    </div>
+    
+    @if (MostrarEfeitos)
+    {
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    }
+</div>
+
+<style>
+    /* Blobs de Fundo Abstratos para o header */
+    .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(60px);
+        opacity: 0.15;
+        z-index: 1;
+    }
+
+    .blob-1 {
+        width: 200px;
+        height: 200px;
+        background-color: #38bdf8;
+        top: -50px;
+        right: -30px;
+    }
+
+    .blob-2 {
+        width: 150px;
+        height: 150px;
+        background-color: #f472b6;
+        bottom: -40px;
+        right: 120px;
+    }
+</style>
+
+@code {
+    [Parameter] public string Titulo { get; set; } = string.Empty;
+    [Parameter] public string Descricao { get; set; } = string.Empty;
+    [Parameter] public string Icone { get; set; } = string.Empty;
+    [Parameter] public string Gradiente { get; set; } = string.Empty;
+    [Parameter] public bool MostrarEfeitos { get; set; } = false;
+    [Parameter] public RenderFragment? Botoes { get; set; }
+}

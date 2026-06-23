@@ -1,0 +1,166 @@
+@page "/"
+
+<PageTitle>Dashboard - TesteBlazor</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Welcome Section -->
+    <PageHeader Titulo="Bem-vindo ao TesteBlazor" 
+                Descricao="Esta é a sua nova central de controle. Desenvolvida com as melhores práticas de design e performance."
+                Gradiente="linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #c084fc 100%)"
+                MostrarEfeitos="true">
+        <Botoes>
+            <a href="produtos" class="btn btn-light rounded-pill px-4 fw-semibold text-primary hover-scale">
+                <i class="bi bi-box-seam me-2"></i>Gerenciar Produtos
+            </a>
+            <a href="aplicacao" class="btn btn-outline-light rounded-pill px-4 hover-scale">
+                <i class="bi bi-cpu me-2"></i>Ver Aplicação
+            </a>
+        </Botoes>
+    </PageHeader>
+
+    <!-- Analytics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Produtos em Catálogo" Valor="254" Icone="bi-box-seam-fill" CorIcone="#4f46e5" CorFundoIcone="#e0e7ff" CorBorda="#6366f1" BadgeTexto="+12%" BadgeClasse="bg-success-subtle text-success" />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Faturamento Estimado" Valor="R$ 45.890" Icone="bi-currency-dollar" CorIcone="#059669" CorFundoIcone="#d1fae5" CorBorda="#10b981" BadgeTexto="+8.2%" BadgeClasse="bg-success-subtle text-success" />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Clientes Ativos" Valor="1,248" Icone="bi-people-fill" CorIcone="#e11d48" CorFundoIcone="#ffe4e6" CorBorda="#f43f5e" BadgeTexto="-2.4%" BadgeClasse="bg-danger-subtle text-danger" />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Uptime do Servidor" Valor="99.9%" Icone="bi-activity" CorIcone="#0891b2" CorFundoIcone="#ecfeff" CorBorda="#06b6d4" BadgeTexto="Estável" BadgeClasse="bg-success-subtle text-success" />
+        </div>
+    </div>
+
+    <!-- Quick Navigation / Features Grid -->
+    <h4 class="fw-bold mb-3 mt-4 text-dark">Recursos Rápidos</h4>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 hover-lift-shadow">
+                <h5 class="fw-bold mb-2 text-dark"><i class="bi bi-box-seam text-primary me-2"></i>Produtos</h5>
+                <p class="text-muted text-sm flex-grow-1">Acesse a nova listagem dinâmica com cadastro, edição rápida e controle de estoque de produtos em tempo real.</p>
+                <a href="produtos" class="btn btn-outline-primary btn-sm rounded-pill mt-3 align-self-start">
+                    Acessar Produtos <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 hover-lift-shadow">
+                <h5 class="fw-bold mb-2 text-dark"><i class="bi bi-images text-success me-2"></i>Galeria</h5>
+                <p class="text-muted text-sm flex-grow-1">Navegue pela visualização de imagens do seu sistema com filtros avançados e interatividade fluida.</p>
+                <a href="galeria" class="btn btn-outline-success btn-sm rounded-pill mt-3 align-self-start">
+                    Ver Galeria <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 hover-lift-shadow">
+                <h5 class="fw-bold mb-2 text-dark"><i class="bi bi-window-stack text-warning me-2"></i>Aplicação</h5>
+                <p class="text-muted text-sm flex-grow-1">Teste as rotas interativas do Blazor Server com lógica de cliques e campos de texto reativos.</p>
+                <a href="aplicacao" class="btn btn-outline-warning btn-sm rounded-pill mt-3 align-self-start">
+                    Abrir Aplicação <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Card de Boas-vindas Premium */
+    .welcome-card {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #c084fc 100%);
+    }
+
+    .bg-white-translucent {
+        background-color: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(4px);
+    }
+
+    /* Animações e Efeitos Visuais */
+    .hover-scale {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .hover-scale:hover {
+        transform: translateY(-2px);
+    }
+
+    .hover-lift-shadow {
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        border: 1px solid transparent !important;
+    }
+
+    .hover-lift-shadow:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08), 0 4px 12px -5px rgba(0, 0, 0, 0.03) !important;
+        border-color: rgba(99, 102, 241, 0.1) !important;
+    }
+
+    /* Blobs de Fundo Abstratos */
+    .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(60px);
+        opacity: 0.3;
+        z-index: 1;
+    }
+
+    .blob-1 {
+        width: 300px;
+        height: 300px;
+        background-color: #38bdf8;
+        top: -100px;
+        right: -50px;
+        animation: floatBlob 8s infinite alternate;
+    }
+
+    .blob-2 {
+        width: 250px;
+        height: 250px;
+        background-color: #f472b6;
+        bottom: -80px;
+        right: 150px;
+        animation: floatBlob 6s infinite alternate-reverse;
+    }
+
+    @@keyframes floatBlob {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(30px, 20px) scale(1.1); }
+    }
+
+    /* Cores Suaves dos Cards de Métricas */
+    .metric-card {
+        border: 1px solid #f1f5f9 !important;
+        transition: all 0.2s ease;
+    }
+
+    .metric-card:hover {
+        border-color: #e2e8f0 !important;
+        transform: translateY(-2px);
+    }
+
+    .metric-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 1.4rem;
+    }
+
+    .bg-indigo-soft { background-color: #e0e7ff; }
+    .text-indigo { color: #4f46e5; }
+
+    .bg-emerald-soft { background-color: #d1fae5; }
+    .text-emerald { color: #059669; }
+
+    .bg-rose-soft { background-color: #ffe4e6; }
+    .text-rose { color: #e11d48; }
+
+    .bg-cyan-soft { background-color: #ecfeff; }
+    .text-cyan { color: #0891b2; }
+
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+</style>

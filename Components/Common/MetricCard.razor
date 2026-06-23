@@ -1,0 +1,60 @@
+<div class="metric-card bg-white p-3 rounded-4 shadow-sm border-0 position-relative overflow-hidden @(Ativo ? "active-border" : "")" 
+     style="cursor: @(OnClick.HasDelegate ? "pointer" : "default"); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); border-left: 4px solid @CorBorda !important;"
+     @onclick="HandleClick">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="text-muted text-sm fw-bold text-uppercase">@Titulo</span>
+        @if (!string.IsNullOrEmpty(Icone))
+        {
+            <div class="icon-circle d-flex align-items-center justify-content-center" style="background-color: @CorFundoIcone; color: @CorIcone; width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem;">
+                <i class="bi @Icone"></i>
+            </div>
+        }
+    </div>
+    <div class="d-flex align-items-baseline gap-2">
+        <h3 class="fw-bold text-dark mb-0">@Valor</h3>
+        @if (!string.IsNullOrEmpty(BadgeTexto))
+        {
+            <span class="badge @BadgeClasse rounded-pill px-2.5 py-1 text-xs fw-semibold">@BadgeTexto</span>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Subtitulo))
+    {
+        <span class="text-xs text-muted mt-1 d-block">@Subtitulo</span>
+    }
+</div>
+
+<style>
+    .metric-card {
+        border: 1px solid #f1f5f9;
+    }
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05) !important;
+        border-color: #cbd5e1;
+    }
+    .active-border {
+        background-color: #f8fafc !important;
+    }
+</style>
+
+@code {
+    [Parameter] public string Titulo { get; set; } = string.Empty;
+    [Parameter] public string Valor { get; set; } = string.Empty;
+    [Parameter] public string Subtitulo { get; set; } = string.Empty;
+    [Parameter] public string Icone { get; set; } = string.Empty;
+    [Parameter] public string CorIcone { get; set; } = "#4f46e5";
+    [Parameter] public string CorFundoIcone { get; set; } = "#e0e7ff";
+    [Parameter] public string CorBorda { get; set; } = "#6366f1";
+    [Parameter] public bool Ativo { get; set; } = false;
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public string BadgeTexto { get; set; } = string.Empty;
+    [Parameter] public string BadgeClasse { get; set; } = "bg-success-subtle text-success";
+
+    private async Task HandleClick()
+    {
+        if (OnClick.HasDelegate)
+        {
+            await OnClick.InvokeAsync();
+        }
+    }
+}

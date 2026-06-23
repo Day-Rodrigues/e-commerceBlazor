@@ -1,0 +1,108 @@
+/* Estilização Premium do NavMenu */
+
+.sidebar-brand {
+    border-bottom: 1px solid #1e293b;
+}
+
+.brand-logo {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    border-radius: 8px;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+}
+
+.brand-text {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    background: linear-gradient(to right, #ffffff, #e2e8f0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Títulos de Seção */
+.nav-section-title {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #475569; /* Slate 600 */
+    letter-spacing: 0.1em;
+}
+
+.nav-item {
+    margin-bottom: 0.25rem;
+}
+
+/* Links do Menu */
+.nav-item ::deep .nav-link {
+    color: #94a3b8; /* Slate 400 */
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    font-weight: 500;
+    font-size: 0.925rem;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+/* Link Ativo */
+.nav-item ::deep a.active {
+    background-color: rgba(99, 102, 241, 0.15); /* Indigo suave */
+    color: #e0e7ff; /* Indigo claro */
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.nav-item ::deep a.active i {
+    color: #818cf8;
+}
+
+/* Efeito de Hover */
+.nav-item ::deep .nav-link:hover:not(.active) {
+    background-color: #1e293b; /* Slate 800 */
+    color: #f8fafc;
+}
+
+/* Navbar Toggler no Celular */
+.navbar-toggler {
+    appearance: none;
+    cursor: pointer;
+    width: 2.75rem;
+    height: 2.75rem;
+    position: absolute;
+    top: 1.15rem;
+    right: 1.25rem;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28148, 163, 184, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.5rem transparent;
+    z-index: 110;
+    transition: all 0.2s;
+}
+
+.navbar-toggler:checked {
+    background-color: #1e293b;
+    border-color: #475569;
+}
+
+.nav-scrollable {
+    display: none;
+}
+
+.navbar-toggler:checked ~ .nav-scrollable {
+    display: block;
+    background-color: #0f172a;
+    padding-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+    .navbar-toggler {
+        display: none;
+    }
+
+    .nav-scrollable {
+        display: block;
+        height: calc(100vh - 80px);
+        overflow-y: auto;
+    }
+}

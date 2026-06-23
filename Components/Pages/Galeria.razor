@@ -1,0 +1,183 @@
+@page "/galeria"
+@using System.IO
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Hosting
+@inject IWebHostEnvironment Environment
+@rendermode InteractiveServer
+
+<PageTitle>Galeria de Imagens</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Galeria de Imagens</h1>
+
+    <div class="card p-2 bg-primary text-white shadow-sm" style="max-width: 400px;">
+        <label for="fileInput" class="form-label mb-1">
+            Upload de Nova Imagem:
+        </label>
+
+        <InputFile id="fileInput"
+                   OnChange="HandleFileUpload"
+                   class="form-control form-control-sm"
+                   accept=".jpg,.jpeg,.png,.gif" />
+
+        @if (isUploading)
+        {
+            <div class="mt-1 small">
+                Carregando...
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(statusMessage))
+        {
+            <div class="mt-1 small text-warning">
+                @statusMessage
+            </div>
+        }
+    </div>
+</div>
+
+<div class="container mt-4">
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+
+        @foreach (var img in images)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+
+                    <img src="@($"images/{img.Name}")"
+                         class="card-img-top p-2"
+                         alt="@img.Name"
+                         style="object-fit: cover; height: 180px;" />
+
+                    <div class="card-body py-2">
+                        <h6 class="card-title text-truncate">
+                            @img.Name
+                        </h6>
+                    </div>
+
+                    <div class="card-footer py-1 text-muted small d-flex justify-content-between align-items-center">
+                        <span>@(img.Length / 1024) KB</span>
+
+                        <button class="btn btn-sm btn-outline-danger border-0"
+                                @onclick="() => DeleteImage(img.Name)">
+                            Excluir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    @if (images.Count == 0)
+    {
+        <div class="alert alert-info mt-4">
+            Nenhuma imagem encontrada na galeria.
+            Use o botão acima para subir sua primeira imagem.
+        </div>
+    }
+</div>
+
+<style>
+    .card-img-top {
+        transition: transform .2s;
+        cursor: pointer;
+    }
+
+    .card-img-top:hover {
+        transform: scale(1.03);
+    }
+</style>
+
+@code {
+    private List<FileInfo> images = new();
+    private bool isUploading;
+    private string statusMessage = "";
+    private readonly long maxFileSize = 10 * 1024 * 1024; // 10 MB
+
+    protected override void OnInitialized()
+    {
+        LoadImages();
+    }
+
+    private void LoadImages()
+    {
+        var imagesPath = Path.Combine(Environment.WebRootPath, "images");
+
+        if (!Directory.Exists(imagesPath))
+        {
+            Directory.CreateDirectory(imagesPath);
+        }
+
+        var directory = new DirectoryInfo(imagesPath);
+
+        images = directory
+            .GetFiles()
+            .OrderByDescending(f => f.CreationTime)
+            .ToList();
+    }
+
+    private async Task HandleFileUpload(InputFileChangeEventArgs e)
+    {
+        isUploading = true;
+        statusMessage = "";
+
+        try
+        {
+            var file = e.File;
+
+            if (file is not null)
+            {
+                var filePath = Path.Combine(
+                    Environment.WebRootPath,
+                    "images",
+                    file.Name);
+
+                await using var readStream =
+                    file.OpenReadStream(maxFileSize);
+
+                await using var writeStream =
+                    new FileStream(filePath, FileMode.Create);
+
+                await readStream.CopyToAsync(writeStream);
+
+                statusMessage = "Upload concluído com sucesso.";
+
+                LoadImages();
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Erro: {ex.Message}";
+        }
+        finally
+        {
+            isUploading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void DeleteImage(string fileName)
+    {
+        try
+        {
+            var filePath = Path.Combine(
+                Environment.WebRootPath,
+                "images",
+                fileName);
+
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+
+                LoadImages();
+
+                statusMessage = "Imagem removida com sucesso.";
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Erro ao remover imagem: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,47 @@
+@page "/aplicacao"
+@rendermode InteractiveServer
+
+<PageTitle>Aplicação</PageTitle>
+
+<h1>Minhas aplicações</h1>
+
+<div class="card p-3 shadow-sm">
+    <p class="lead">Esta página foi configurada com lógica interativa.</p>
+    
+    <div class="mb-3">
+        <label for="nameInput" class="form-label">Digite seu nome:</label>
+        <input id="nameInput" class="form-control" @bind="userName" @bind:event="oninput" placeholder="Seu nome aqui..." />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(userName))
+    {
+        <div class="alert alert-info">
+            Olá, <strong>@userName</strong>! Bem-vindo à nova rota do seu projeto Blazor.
+        </div>
+    }
+
+    <hr />
+
+    <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-primary" @onclick="IncrementCount">Clique para Executar</button>
+        <span class="fs-4">Cliques: <span class="badge bg-secondary">@currentCount</span></span>
+    </div>
+
+    @if (currentCount > 0)
+    {
+        <p class="mt-3 text-success">
+            <i class="bi bi-check-circle"></i> Ação executada com sucesso @currentCount vez(es)!
+        </p>
+    }
+</div>
+
+@code {
+    private int currentCount = 0;
+    private string? userName;
+
+    private void IncrementCount()
+    {
+        currentCount++;
+        Console.WriteLine($"Ação executada na rota /aplicacao. Cliques: {currentCount}");
+    }
+}

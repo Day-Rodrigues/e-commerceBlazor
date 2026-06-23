@@ -1,0 +1,51 @@
+@inherits LayoutComponentBase
+
+<div class="page-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar-wrapper">
+        <NavMenu />
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-container">
+        <!-- Top Navbar -->
+        <header class="top-navbar px-4 d-flex align-items-center justify-content-between">
+            <div class="navbar-left d-flex align-items-center gap-2">
+                <!-- Breadcrumb fictício ou Status -->
+                <span class="badge bg-light text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-medium">
+                    <span class="spinner-grow spinner-grow-sm text-primary me-1" role="status" style="width: 8px; height: 8px;"></span>
+                    Ambiente de Desenvolvimento Ativo
+                </span>
+            </div>
+            
+            <div class="navbar-right d-flex align-items-center gap-3">
+                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" class="btn btn-sm btn-light rounded-pill px-3 fw-medium text-secondary">
+                    <i class="bi bi-journal-text me-1"></i>Documentação
+                </a>
+                <div class="vertical-divider"></div>
+                <div class="user-profile-widget d-flex align-items-center gap-2">
+                    <div class="avatar-circle">
+                        <i class="bi bi-person-fill text-white"></i>
+                    </div>
+                    <div class="d-none d-sm-block text-start">
+                        <span class="user-name d-block fw-bold">Netbil Admin</span>
+                        <span class="user-role d-block text-muted">Desenvolvedor</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Body Content -->
+        <main class="page-content px-4">
+            <div class="container-fluid py-2">
+                @Body
+            </div>
+        </main>
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet class="alert alert-warning shadow-lg position-fixed bottom-0 start-50 translate-middle-x mb-4 z-3 d-none">
+    <span>Ocorreu um erro inesperado na aplicação.</span>
+    <a href="." class="btn btn-sm btn-primary ms-3">Recarregar</a>
+    <button class="btn-close ms-2 dismiss" aria-label="Fechar"></button>
+</div>

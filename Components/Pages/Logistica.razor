@@ -1,0 +1,478 @@
+@page "/logistica"
+@rendermode InteractiveServer
+
+<PageTitle>Acompanhamento Logístico</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header Banner -->
+    <PageHeader Titulo="Controle Logístico" 
+                Descricao="Acompanhe etapas de despacho, gerencie entregas e crie lotes de pedidos em tempo real."
+                Icone="bi-truck"
+                Gradiente="linear-gradient(135deg, #0284c7 0%, #0369a1 100%)">
+        <Botoes>
+            <button class="btn btn-light shadow-sm fw-semibold text-primary rounded-pill px-4 hover-lift" @onclick="AbrirFormularioLote">
+                <i class="bi bi-grid-3x3-gap-fill me-2"></i>Criar Lote de Pedidos
+            </button>
+        </Botoes>
+    </PageHeader>
+
+    <!-- Process Pipeline Cards (Interativos para Filtro) -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Pendentes" 
+                        Valor="@Pedidos.Count(p => p.Status == "Pendente").ToString()" 
+                        Subtitulo="Aguardando Separação" 
+                        Icone="bi-hourglass-split" 
+                        CorBorda="#eab308" 
+                        CorIcone="#eab308" 
+                        CorFundoIcone="#fefcf0" 
+                        Ativo='@(filtroStatus == "Pendente")' 
+                        OnClick='() => FiltrarPorStatus("Pendente")' />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Em Separação" 
+                        Valor="@Pedidos.Count(p => p.Status == "Em Separação").ToString()" 
+                        Subtitulo="Na Esteira de Embalagem" 
+                        Icone="bi-box-seam" 
+                        CorBorda="#06b6d4" 
+                        CorIcone="#06b6d4" 
+                        CorFundoIcone="#f0fafd" 
+                        Ativo='@(filtroStatus == "Em Separação")' 
+                        OnClick='() => FiltrarPorStatus("Em Separação")' />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Em Trânsito" 
+                        Valor="@Pedidos.Count(p => p.Status == "Em Trânsito").ToString()" 
+                        Subtitulo="Despachado com Transportadora" 
+                        Icone="bi-send-fill" 
+                        CorBorda="#3b82f6" 
+                        CorIcone="#3b82f6" 
+                        CorFundoIcone="#f0f7ff" 
+                        Ativo='@(filtroStatus == "Em Trânsito")' 
+                        OnClick='() => FiltrarPorStatus("Em Trânsito")' />
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <MetricCard Titulo="Entregues" 
+                        Valor="@Pedidos.Count(p => p.Status == "Entregue").ToString()" 
+                        Subtitulo="Entregue ao Destinatário" 
+                        Icone="bi-check-circle-fill" 
+                        CorBorda="#22c55e" 
+                        CorIcone="#22c55e" 
+                        CorFundoIcone="#f0fdf4" 
+                        Ativo='@(filtroStatus == "Entregue")' 
+                        OnClick='() => FiltrarPorStatus("Entregue")' />
+        </div>
+    </div>
+
+    <!-- Search & Filter Options -->
+    <div class="row mb-4 g-3 align-items-center">
+        <div class="col-md-6">
+            <div class="search-box position-relative">
+                <i class="bi bi-search position-absolute top-50 start-3 translate-middle-y text-muted fs-5 ms-1"></i>
+                <input class="form-control form-control-lg ps-5 rounded-pill shadow-sm border-0" 
+                       placeholder="Buscar por cliente, destino ou lote..." 
+                       @bind="buscaTermo" 
+                       @bind:event="oninput" />
+            </div>
+        </div>
+        <div class="col-md-6 d-flex justify-content-end gap-2 align-items-center">
+            @if (!string.IsNullOrEmpty(filtroStatus) || !string.IsNullOrEmpty(buscaTermo))
+            {
+                <button class="btn btn-outline-secondary rounded-pill btn-sm px-3 shadow-sm" @onclick="LimparFiltros">
+                    Limpar Filtros
+                </button>
+            }
+            <span class="text-muted text-sm">Mostrando @PedidosFiltrados.Count() de @Pedidos.Count pedidos</span>
+        </div>
+    </div>
+
+    <!-- Pedidos Table -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light-header">
+                    <tr>
+                        <th class="ps-4">Pedido</th>
+                        <th>Lote</th>
+                        <th>Cliente</th>
+                        <th>Destino</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end">Valor</th>
+                        <th class="text-end pe-4">Ações Rápidas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (PedidosFiltrados.Any())
+                    {
+                        @foreach (var pedido in PedidosFiltrados)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted fw-bold">#@pedido.Id.ToString("D5")</td>
+                                <td>
+                                    <span class="badge bg-light text-secondary border rounded px-2.5 py-1.5 fw-medium">
+                                        <i class="bi bi-tag-fill me-1"></i>@pedido.LoteNome
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@pedido.Cliente</div>
+                                    <small class="text-muted text-xs">@pedido.Transportadora</small>
+                                </td>
+                                <td>
+                                    <div>@pedido.CidadeDestino</div>
+                                    <small class="text-muted text-xs">Data: @pedido.DataRegistro.ToString("dd/MM/yyyy")</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @ObterBadgeStatus(pedido.Status) rounded-pill px-3 py-2 fw-semibold">
+                                        <i class="bi @ObterIconeStatus(pedido.Status) me-1"></i>@pedido.Status
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-dark">
+                                    @pedido.Valor.ToString("C2")
+                                </td>
+                                <td class="text-end pe-4">
+                                    @if (pedido.Status != "Entregue")
+                                    {
+                                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" 
+                                                @onclick="() => AvancarStatusPedido(pedido)">
+                                            Próxima Etapa <i class="bi bi-chevron-right ms-1"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-success text-sm fw-medium"><i class="bi bi-check-all me-1"></i>Finalizado</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <div class="empty-state text-center">
+                                    <i class="bi bi-box-arrow-in-down display-1 text-muted opacity-50 mb-3 d-block"></i>
+                                    <h5 class="fw-semibold text-muted">Nenhum pedido encontrado</h5>
+                                    <p class="text-muted mb-0">Tente limpar os filtros ou crie um novo lote de pedidos para começar.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Criar Lote de Pedidos -->
+<CustomModal Exibir="exibindoFormularioLote" 
+             Titulo="Criar Lote de Pedidos" 
+             Icone="bi-grid-3x3-gap-fill" 
+             MaxLarguraPx="500" 
+             OnFechar="FecharFormularioLote">
+    <ChildContent>
+        <EditForm Model="@loteModelo" OnValidSubmit="SalvarLote">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Identificação do Lote</label>
+                <InputText class="form-control" @bind-Value="loteModelo.Nome" placeholder="Ex: Lote Rápido Nordeste" />
+                <ValidationMessage For="@(() => loteModelo.Nome)" class="text-danger small mt-1" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Transportadora Parceira</label>
+                <InputSelect class="form-select" @bind-Value="loteModelo.Transportadora">
+                    <option value="">Selecione...</option>
+                    <option value="Correios SEDEX">Correios SEDEX</option>
+                    <option value="Loggi Express">Loggi Express</option>
+                    <option value="FedEx Brasil">FedEx Brasil</option>
+                    <option value="DHL Supply Chain">DHL Supply Chain</option>
+                    <option value="Total Express">Total Express</option>
+                </InputSelect>
+                <ValidationMessage For="@(() => loteModelo.Transportadora)" class="text-danger small mt-1" />
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Quantidade de Pedidos a Gerar</label>
+                <InputSelect class="form-select" @bind-Value="loteModelo.QuantidadePedidos">
+                    <option value="3">3 Pedidos Simulados</option>
+                    <option value="5">5 Pedidos Simulados</option>
+                    <option value="10">10 Pedidos Simulados</option>
+                    <option value="15">15 Pedidos Simulados</option>
+                </InputSelect>
+            </div>
+
+            <div class="alert alert-info rounded-3 text-sm">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                A criação do lote gerará automaticamente pedidos fictícios preenchidos com dados de teste reais para simulação da logística do dashboard.
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <button type="button" class="btn btn-light rounded-pill px-4" @onclick="FecharFormularioLote">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                    Gerar Lote
+                </button>
+            </div>
+        </EditForm>
+    </ChildContent>
+</CustomModal>
+
+<style>
+    /* Welcome Banner */
+    .welcome-banner {
+        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    }
+
+    .hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25) !important;
+    }
+
+    /* Cards de Processos */
+    .process-card {
+        border: 1px solid #f1f5f9;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .process-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05) !important;
+        border-color: #cbd5e1;
+    }
+
+    .icon-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    /* Estilos dos Filtros Ativos */
+    .active-filter-warning {
+        background-color: #fefcf0 !important;
+        border-color: #eab308 !important;
+        box-shadow: 0 4px 12px rgba(234, 179, 8, 0.1) !important;
+    }
+    .active-filter-info {
+        background-color: #f0fafd !important;
+        border-color: #06b6d4 !important;
+        box-shadow: 0 4px 12px rgba(6, 182, 212, 0.1) !important;
+    }
+    .active-filter-primary {
+        background-color: #f0f7ff !important;
+        border-color: #3b82f6 !important;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1) !important;
+    }
+    .active-filter-success {
+        background-color: #f0fdf4 !important;
+        border-color: #22c55e !important;
+        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.1) !important;
+    }
+
+    /* Tabela */
+    .table-light-header th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-weight: 600;
+        border-bottom: 2px solid #e2e8f0;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    /* Modal Overlay */
+    .custom-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(6px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        animation: fadeIn 0.2s ease-out;
+    }
+
+    .custom-modal-card {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        width: 90%;
+        max-width: 500px;
+        padding: 2.25rem;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .search-box input:focus {
+        background-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @@keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+</style>
+
+@code {
+    private string buscaTermo = string.Empty;
+    private string filtroStatus = string.Empty;
+    private bool exibindoFormularioLote = false;
+    private LoteFormModel loteModelo = new();
+
+    // Banco de Dados fictício de Pedidos
+    private List<Pedido> Pedidos = new()
+    {
+        new Pedido { Id = 10245, LoteNome = "LOTE-001-SUL", Cliente = "Carlos de Souza", CidadeDestino = "Curitiba, PR", Status = "Entregue", Transportadora = "Correios SEDEX", DataRegistro = DateTime.Now.AddDays(-6), Valor = 345.90m },
+        new Pedido { Id = 10246, LoteNome = "LOTE-001-SUL", Cliente = "Beatriz Pinheiro", CidadeDestino = "Porto Alegre, RS", Status = "Entregue", Transportadora = "Correios SEDEX", DataRegistro = DateTime.Now.AddDays(-6), Valor = 189.00m },
+        new Pedido { Id = 10247, LoteNome = "LOTE-002-SE", Cliente = "Rodrigo Mendes", CidadeDestino = "Belo Horizonte, MG", Status = "Em Trânsito", Transportadora = "Loggi Express", DataRegistro = DateTime.Now.AddDays(-3), Valor = 1250.00m },
+        new Pedido { Id = 10248, LoteNome = "LOTE-002-SE", Cliente = "Juliana Almeida", CidadeDestino = "São Paulo, SP", Status = "Em Trânsito", Transportadora = "Loggi Express", DataRegistro = DateTime.Now.AddDays(-3), Valor = 420.50m },
+        new Pedido { Id = 10249, LoteNome = "LOTE-003-NE", Cliente = "Amanda Castro", CidadeDestino = "Recife, PE", Status = "Em Separação", Transportadora = "Total Express", DataRegistro = DateTime.Now.AddDays(-1), Valor = 95.00m },
+        new Pedido { Id = 10250, LoteNome = "LOTE-003-NE", Cliente = "Lucas Guedes", CidadeDestino = "Salvador, BA", Status = "Pendente", Transportadora = "Total Express", DataRegistro = DateTime.Now, Valor = 612.40m }
+    };
+
+    private IEnumerable<Pedido> PedidosFiltrados =>
+        Pedidos
+            .Where(p => string.IsNullOrEmpty(filtroStatus) || p.Status == filtroStatus)
+            .Where(p => string.IsNullOrEmpty(buscaTermo) || 
+                        p.Cliente.Contains(buscaTermo, StringComparison.OrdinalIgnoreCase) ||
+                        p.CidadeDestino.Contains(buscaTermo, StringComparison.OrdinalIgnoreCase) ||
+                        p.LoteNome.Contains(buscaTermo, StringComparison.OrdinalIgnoreCase));
+
+    private void FiltrarPorStatus(string status)
+    {
+        // Se clicar no mesmo filtro, desativa ele
+        if (filtroStatus == status)
+        {
+            filtroStatus = string.Empty;
+        }
+        else
+        {
+            filtroStatus = status;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        buscaTermo = string.Empty;
+        filtroStatus = string.Empty;
+    }
+
+    private void AvancarStatusPedido(Pedido pedido)
+    {
+        pedido.Status = pedido.Status switch
+        {
+            "Pendente" => "Em Separação",
+            "Em Separação" => "Em Trânsito",
+            "Em Trânsito" => "Entregue",
+            _ => pedido.Status
+        };
+    }
+
+    private void AbrirFormularioLote()
+    {
+        loteModelo = new LoteFormModel();
+        exibindoFormularioLote = true;
+    }
+
+    private void FecharFormularioLote()
+    {
+        exibindoFormularioLote = false;
+    }
+
+    private void SalvarLote()
+    {
+        int totalPedidosLote = int.Parse(loteModelo.QuantidadePedidos);
+        
+        // Dados para geração aleatória de pedidos fictícios brasileiros
+        var nomesMock = new[] { "Fernanda Silva", "Thiago Marques", "Gabriel Santos", "Mariana Oliveira", "Pedro Cabral", "Aline Nogueira", "Camila Costa", "Bruno Ferreira", "Leticia Castro", "Rafael Lima" };
+        var cidadesMock = new[] { "São Paulo, SP", "Rio de Janeiro, RJ", "Belo Horizonte, MG", "Curitiba, PR", "Porto Alegre, RS", "Salvador, BA", "Recife, PE", "Fortaleza, CE", "Brasília, DF", "Goiânia, GO" };
+        var random = new Random();
+
+        var proximoId = Pedidos.Any() ? Pedidos.Max(p => p.Id) + 1 : 10001;
+
+        for (int i = 0; i < totalPedidosLote; i++)
+        {
+            Pedidos.Add(new Pedido
+            {
+                Id = proximoId + i,
+                LoteNome = loteModelo.Nome.ToUpper().Replace(" ", "-"),
+                Cliente = nomesMock[random.Next(nomesMock.Length)],
+                CidadeDestino = cidadesMock[random.Next(cidadesMock.Length)],
+                Status = "Pendente",
+                Transportadora = loteModelo.Transportadora,
+                DataRegistro = DateTime.Now,
+                Valor = Math.Round((decimal)(random.NextDouble() * 800 + 50), 2)
+            });
+        }
+
+        FecharFormularioLote();
+    }
+
+    private string ObterBadgeStatus(string status)
+    {
+        return status switch
+        {
+            "Pendente" => "bg-warning-subtle text-warning",
+            "Em Separação" => "bg-info-subtle text-info",
+            "Em Trânsito" => "bg-primary-subtle text-primary",
+            "Entregue" => "bg-success-subtle text-success",
+            _ => "bg-secondary text-white"
+        };
+    }
+
+    private string ObterIconeStatus(string status)
+    {
+        return status switch
+        {
+            "Pendente" => "bi-hourglass-split",
+            "Em Separação" => "bi-box-seam",
+            "Em Trânsito" => "bi-send-fill",
+            "Entregue" => "bi-check-circle-fill",
+            _ => "bi-question-circle"
+        };
+    }
+
+    // Classes de Modelo
+    public class Pedido
+    {
+        public int Id { get; set; }
+        public string LoteNome { get; set; } = string.Empty;
+        public string Cliente { get; set; } = string.Empty;
+        public string CidadeDestino { get; set; } = string.Empty;
+        public string Status { get; set; } = "Pendente";
+        public string Transportadora { get; set; } = string.Empty;
+        public DateTime DataRegistro { get; set; }
+        public decimal Valor { get; set; }
+    }
+
+    public class LoteFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "O nome do lote é obrigatório.")]
+        [System.ComponentModel.DataAnnotations.StringLength(50, ErrorMessage = "O nome do lote deve ter no máximo 50 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "A transportadora parceira é obrigatória.")]
+        public string Transportadora { get; set; } = string.Empty;
+
+        public string QuantidadePedidos { get; set; } = "5";
+    }
+}
